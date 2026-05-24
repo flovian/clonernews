@@ -3,13 +3,34 @@ import { getJson } from "./helper.js";
 
 let allIds = []
 let curr = 0
-const range = 20
+const range = 10
+const cache = {}
+let isLoading = false
+
 
 const getIds = async function(){  const batch = allIds.slice(curr, curr + range);
 
    allIds = await getJson(`https://hacker-news.firebaseio.com/v0/topstories.json`)
 }
 
+const retryFetch = async function (url, retries = 3, delay = 500) {
+    for (let i = 0; i < retries; i++) {
+        try {
+            return await getJson(url)
+        }catch (err){
+            if (i === retries - 1) throw err
+            await new Promise((res) => setTimeout(res, delay * 2 ** i))
+        }
+    }
+}
+
+const itemFetch = async function (id) {
+    if (cache[id]) return cache[id]
+    const item = await retryFetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`)
+
+    cache[id] = item
+    return item
+}
 
 
 const fetch = async function(){
@@ -41,14 +62,10 @@ const fetch = async function(){
   curr += range;
 
   const items = await Promise.all(
-    batch.map((id => {
-     return getJson(`https://hacker-news.firebaseio.com/v0/item/${id}.json`)
-      
-}))
-  );
+    batch.map(id => 
+     itemFetch(id)))
 
-  return items;
-
+  return items.sort((a,b) => b.time - a.time)
 }
 
 const fetchComments = async function(ids){
@@ -87,12 +104,14 @@ const renderData = async function(){
         <div>
             <h4>${el.by}</h4>
             <a target="new" href=${el.url}>${el.url}</a>
+            <button>show comments</button>
         </div>
         `
-    }))
+    })).join("")
 
     onPage.innerHTML = data
 }
+
 
 await getIds();
 
