@@ -112,60 +112,6 @@ const renderData = async function(){
     onPage.innerHTML = data
 }
 
-
-const appendMore = function(posts) {
-    const cont = document.querySelector(".data")
-    const postObj = {}
-
-    const html = posts.sort((a, b) => b.time - a.time).map((post) => {
-        postObj[post.id] = post
-
-        return `
-        <div>
-            <h4>${post.by}</h4>
-            <a target="new" href=${post.url}>${post.url}</a>
-            <button>show comments</button>
-        </div>
-        `
-    }).join("")
-
-    cont.insertAdjacentHTML("beforeend", html)
-}
-
-
-const checkScroll = document.createElement("div")
-checkScroll.id = "checkScroll"
-
-document.querySelector(".data").after(checkScroll)
-
-
-const observer = new IntersectionObserver(async (entries) => {
-    const entry = entries[0]
-
-    if (entry.isIntersecting) {
-        await loadMore()
-    }
-}, {
-    threshold: 1.0
-})
-
-observer.observe(checkScroll)
-
-const loadMore = async function () {
-    if (curr > allIds.length) {
-        checkScroll.textContent = "No more Posts"
-        observer.unobserve(checkScroll)
-        return
-    }
-
-    checkScroll.textContent = "Loading"
-    const posts = await fetch()
-    appendMore(posts)
-    checkScroll.textContent = ""
-}
-
-
-
 await getIds();
 
 await fetchAll()
